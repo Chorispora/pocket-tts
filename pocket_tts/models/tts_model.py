@@ -1127,18 +1127,20 @@ class TTSModel(nn.Module):
 
         if isinstance(audio_conditioning, Path):
             audio, conditioning_sample_rate = audio_read(audio_conditioning)
+        else:
+            # Preloaded tensors are already at the model's sample rate.
+            audio, conditioning_sample_rate = audio_conditioning, self.config.mimi.sample_rate
 
-            if truncate:
-                max_samples = int(30 * conditioning_sample_rate)  # 30 seconds of audio
-                if audio.shape[-1] > max_samples:
-                    audio = audio[..., :max_samples]
-                    logger.info(f"Audio truncated to first 30 seconds ({max_samples} samples)")
+        if truncate:
+            max_samples = int(30 * conditioning_sample_rate)  # 30 seconds of audio
+            if audio.shape[-1] > max_samples:
+                audio = audio[..., :max_samples]
+                logger.info(f"Audio truncated to first 30 seconds ({max_samples} samples)")
 
-            audio_conditioning = convert_audio(
-                audio, conditioning_sample_rate, self.config.mimi.sample_rate, 1
-            )
+        if isinstance(audio_conditioning, Path):
+            audio = convert_audio(audio, conditioning_sample_rate, self.config.mimi.sample_rate, 1)
 
-        audio_conditioning = end_on_pause(audio_conditioning, self.config.mimi.sample_rate)
+        audio_conditioning = end_on_pause(audio, self.config.mimi.sample_rate)
         with display_execution_time("Encoding audio prompt"):
             prompt = self._encode_audio(audio_conditioning.unsqueeze(0).to(self.device))
 

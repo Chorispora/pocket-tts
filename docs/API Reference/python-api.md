@@ -99,7 +99,7 @@ Extract model state for a given audio file or URL (voice cloning), or load from 
 
 **Parameters:**
 - `audio_conditioning` (Path | str | torch.Tensor): Audio or .safetensors file path, URL, or tensor
-- `truncate` (bool): Whether to truncate the audio (default: False)
+- `truncate` (bool): Use only the first 30 seconds of audio (default: False). Tensor prompts are assumed to be at `model.sample_rate`.
 
 **Returns:**
 - `dict`: Model state dictionary containing hidden states and positional information

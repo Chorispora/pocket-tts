@@ -166,3 +166,31 @@ def test_decode_audio_worker_fades_in_only_the_first_decoded_frame():
     assert torch.all(first[..., 120:] == 1.0)
     assert torch.all(second == 1.0)
     assert results.get() == ("done", None)
+
+
+def test_tensor_prompt_respects_truncate():
+    sample_rate = 8000
+    audio = torch.ones(1, 31 * sample_rate)
+    encoded = []
+
+    def encode(wav: torch.Tensor) -> torch.Tensor:
+        encoded.append(wav)
+        return wav.transpose(1, 2)
+
+    model = cast(
+        TTSModel,
+        SimpleNamespace(
+            has_voice_cloning=True,
+            config=SimpleNamespace(mimi=SimpleNamespace(sample_rate=sample_rate)),
+            device=torch.device("cpu"),
+            flow_lm=SimpleNamespace(insert_bos_before_voice=False, named_modules=list),
+            _encode_audio=encode,
+            _run_flow_lm_and_increment_step=lambda **kwargs: None,
+        ),
+    )
+    TTSModel.get_state_for_audio_prompt(model, audio, truncate=True)
+    TTSModel.get_state_for_audio_prompt(model, audio[:, : 30 * sample_rate])
+    TTSModel.get_state_for_audio_prompt(model, audio)
+
+    assert torch.equal(encoded[0], encoded[1])
+    assert encoded[2].shape[-1] == encoded[0].shape[-1] + sample_rate
